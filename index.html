@@ -187,7 +187,6 @@ tr:last-child td{border-bottom:none}
     <span id="sync-migrate-wrap" style="display:none">
       <span class="sync-cfg-link" onclick="migrateToSheets()">&#8679; Push local data to Sheets</span>
     </span>
-    <span class="sync-cfg-link" onclick="openSheetsConfig()">&#9881; Configure Sheets</span>
   </div>
 </div>
 
@@ -222,6 +221,7 @@ tr:last-child td{border-bottom:none}
     <div class="nav-item" onclick="showSection('hsn')"><span class="nav-icon">&#8721;</span> HSN Summary</div>
     <div class="nav-item" onclick="showSection('gstr1')"><span class="nav-icon">&#128202;</span> GSTR-1</div>
     <div class="nav-divider"></div>
+    <div class="nav-item" id="nav-users" style="display:none" onclick="showSection('users')"><span class="nav-icon">&#128100;</span> Users</div>
     <div class="nav-item" onclick="exportExcel()"><span class="nav-icon">&#8595;</span> Export Excel</div>
   </nav>
 
@@ -427,6 +427,31 @@ tr:last-child td{border-bottom:none}
       <div class="table-wrap" id="gstr1-table-wrap"><div class="empty">No data yet.</div></div>
     </div>
 
+    <!-- ═══════════════════ USERS ═══════════════════ -->
+    <div class="section" id="sec-users">
+      <div class="section-header">
+        <h2 class="section-title">User Management</h2>
+        <span class="text-sm">Only admin can add or remove users</span>
+      </div>
+      <div class="card">
+        <div class="card-title">Add new user</div>
+        <div class="grid-3">
+          <div class="field"><label>Username *</label><input id="u-name" placeholder="e.g. john"></div>
+          <div class="field"><label>Password *</label><input id="u-pass" type="password" placeholder="Password"></div>
+          <div class="field"><label>Role</label>
+            <select id="u-role">
+              <option value="user">User (standard)</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:12px">
+          <button class="btn btn-primary" onclick="addUser()">Add user</button>
+        </div>
+      </div>
+      <div id="user-list"><div class="empty">Loading users…</div></div>
+    </div>
+
   </main>
 </div>
 
@@ -502,7 +527,7 @@ let vendors = JSON.parse(localStorage.getItem('gst_vendors2') || '[]');
 let bills   = JSON.parse(localStorage.getItem('gst_bills2')   || '[]');
 let lineCount = 0;
 let supplyType = 'intra';
-let SHEETS_URL = localStorage.getItem('gst_sheets_url') || '';
+let SHEETS_URL = 'https://script.google.com/macros/s/AKfycbwFjEDIeHPUqqPc6L0KwmXbmXRScZsBjzeHSy4xQ_5BLYmavJODAKxZ5qlyWkFhgwDEgA/exec';
 
 /* ── Always persist to localStorage as backup ── */
 function persistLocal(){
@@ -586,7 +611,6 @@ async function saveSheetsConfig(){
   const url = document.getElementById('sheets-url-input').value.trim();
   if(!url){ alert('Please enter the Web App URL.'); return; }
   SHEETS_URL = url;
-  localStorage.setItem('gst_sheets_url', SHEETS_URL);
   closeSheetsConfig();
   // Check if there is local data to migrate
   const hasLocal = vendors.length>0||bills.length>0;
@@ -656,7 +680,7 @@ function matchesMonth(b, monthKey){
 }
 
 /* ═══════ NAV ═══════ */
-const NAV_IDS = ['vendors','entry','bills','hsn','gstr1','','excel'];
+const NAV_IDS = ['vendors','entry','bills','hsn','gstr1','users','','excel'];
 function showSection(id){
   document.querySelectorAll('.nav-item').forEach((el,i)=>el.classList.toggle('active',NAV_IDS[i]===id));
   document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
@@ -666,6 +690,7 @@ function showSection(id){
   if(id==='bills'){ populateBillsVendorFilter(); populateMonthFilter('bills-month-filter'); applyBillsFilter(); }
   if(id==='hsn'){   populateHSNVendorFilter(); populateMonthFilter('hsn-month-filter'); renderHSN(); }
   if(id==='gstr1'){ populateGSTR1VendorFilter(); populateMonthFilter('gstr1-month-filter'); renderGSTR1(); }
+  if(id==='users'){ renderUsers(); }
 }
 
 /* ═══════ SUPPLY TYPE ═══════ */
@@ -1454,36 +1479,126 @@ function doExport(){
 }
 
 /* ═══════════════════════════════════
-   LOGIN  (client-side access control)
-   NOTE: credentials are in the HTML source — this is a
-   deterrent lock suitable for internal use. Do not store
-   highly sensitive data behind this alone.
+   LOGIN  — authenticates against Users sheet
 ═══════════════════════════════════ */
-const AUTH_USER = 'alpha';
-const AUTH_PASS = 'taxbeta';
 const SESSION_KEY = 'gst_auth_v1';
+let currentUser = null;  // { username, role }
+
+// Fallback admin in case Sheets is unreachable on first load
+const FALLBACK_ADMIN = { username: 'alpha', password: 'taxbeta', role: 'admin' };
+
+// In-memory user cache loaded from Sheets
+let usersCache = [];
 
 function checkLogin(){
-  return sessionStorage.getItem(SESSION_KEY) === 'ok';
+  const raw = sessionStorage.getItem(SESSION_KEY);
+  if(!raw) return false;
+  try { currentUser = JSON.parse(raw); return true; } catch(e){ return false; }
 }
 
-function doLogin(){
-  const u = document.getElementById('login-user').value.trim();
+async function doLogin(){
+  const u = document.getElementById('login-user').value.trim().toLowerCase();
   const p = document.getElementById('login-pass').value;
-  if(u === AUTH_USER && p === AUTH_PASS){
-    sessionStorage.setItem(SESSION_KEY,'ok');
+  const errEl = document.getElementById('login-error');
+  errEl.textContent = 'Verifying…';
+
+  let matched = null;
+
+  // Try Sheets first
+  try {
+    const res  = await fetch(SHEETS_URL+'?action=getUsers');
+    const data = await res.json();
+    if(!data.error && data.users){
+      usersCache = data.users;
+      matched = data.users.find(x => x.username.toLowerCase()===u && x.password===p);
+    }
+  } catch(e){ /* fall through to fallback */ }
+
+  // Fallback to hardcoded admin if Sheets unreachable
+  if(!matched && u===FALLBACK_ADMIN.username && p===FALLBACK_ADMIN.password){
+    matched = FALLBACK_ADMIN;
+  }
+
+  if(matched){
+    currentUser = { username: matched.username, role: matched.role, id: matched.id };
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
     document.getElementById('login-overlay').style.display='none';
-    document.getElementById('login-error').textContent='';
+    errEl.textContent='';
+    onLoginSuccess();
   } else {
-    document.getElementById('login-error').textContent='Incorrect username or password.';
+    errEl.textContent = 'Incorrect username or password.';
     document.getElementById('login-pass').value='';
     document.getElementById('login-pass').focus();
   }
 }
 
+function onLoginSuccess(){
+  // Show/hide admin-only nav item
+  const isAdmin = currentUser && currentUser.role==='admin';
+  document.getElementById('nav-users').style.display = isAdmin ? 'flex' : 'none';
+}
+
 function logout(){
   sessionStorage.removeItem(SESSION_KEY);
+  currentUser = null;
   location.reload();
+}
+
+/* ═══════════════════════════════════
+   USER MANAGEMENT (admin only)
+═══════════════════════════════════ */
+async function addUser(){
+  const username = document.getElementById('u-name').value.trim().toLowerCase();
+  const password = document.getElementById('u-pass').value.trim();
+  const role     = document.getElementById('u-role').value;
+  if(!username||!password){ alert('Username and password are required.'); return; }
+  const newUser = { id: Date.now(), username, password, role };
+  try {
+    const res  = await fetch(SHEETS_URL, { method:'POST', body: JSON.stringify({action:'saveUser', data: newUser}) });
+    const data = await res.json();
+    if(data.error) throw new Error(data.error);
+    document.getElementById('u-name').value='';
+    document.getElementById('u-pass').value='';
+    document.getElementById('u-role').value='user';
+    renderUsers();
+  } catch(e){ alert('Error adding user: '+e.message); }
+}
+
+async function deleteUser(id, username){
+  if(username==='alpha'){ alert('Cannot delete the admin account.'); return; }
+  if(currentUser && String(currentUser.id)===String(id)){ alert('Cannot delete your own account.'); return; }
+  if(!confirm('Delete user "'+username+'"?')) return;
+  try {
+    const res  = await fetch(SHEETS_URL, { method:'POST', body: JSON.stringify({action:'deleteUser', id: String(id)}) });
+    const data = await res.json();
+    if(data.error) throw new Error(data.error);
+    renderUsers();
+  } catch(e){ alert('Error deleting user: '+e.message); }
+}
+
+async function renderUsers(){
+  const el = document.getElementById('user-list');
+  el.innerHTML = '<div class="empty">Loading…</div>';
+  try {
+    const res  = await fetch(SHEETS_URL+'?action=getUsers');
+    const data = await res.json();
+    if(data.error) throw new Error(data.error);
+    const users = data.users || [];
+    if(!users.length){ el.innerHTML='<div class="empty">No users found.</div>'; return; }
+    el.innerHTML = '<div class="vendor-list">'+users.map(u=>`
+      <div class="vendor-card">
+        <div class="avatar" style="${u.role==='admin'?'background:var(--accent-light);color:var(--accent-text)':'background:var(--blue-light);color:var(--blue-text)'}">${esc(u.username.slice(0,2).toUpperCase())}</div>
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:14px">${esc(u.username)}</div>
+          <div style="font-size:12px;color:var(--text2);margin-top:2px">
+            <span class="badge ${u.role==='admin'?'badge-green':'badge-blue'}">${esc(u.role)}</span>
+          </div>
+        </div>
+        ${u.username!=='alpha'?`<button class="btn btn-danger" onclick="deleteUser('${u.id}','${esc(u.username)}')">&#10005; Remove</button>`:'<span style="font-size:11px;color:var(--text3)">Admin</span>'}
+      </div>`).join('')+'</div>';
+  } catch(e){
+    el.innerHTML='<div class="empty">Could not load users: '+esc(e.message)+'</div>';
+  }
 }
 
 /* ═══════ INIT ═══════ */
@@ -1492,9 +1607,10 @@ window.addEventListener('load', async ()=>{
   if(!checkLogin()){
     document.getElementById('login-overlay').style.display='flex';
     document.getElementById('login-user').focus();
-    return;  // Don't load any data until logged in
+    return;
   }
   document.getElementById('login-overlay').style.display='none';
+  onLoginSuccess();
   renderVendors();
   try{ document.getElementById('b-date').valueAsDate=new Date(); }catch(e){}
   addLineItem();
