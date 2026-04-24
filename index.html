@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wadera Associates GST Billing Tool - PRO</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f5f0;--surface:#fff;--surface2:#f9f9f6;--border:#e2e2dc;--border2:#d0d0c8;
+  --text:#1a1a18;--text2:#6b6b65;--text3:#9e9e98;
+  --accent:#1a6b4a;--accent-light:#e8f5ef;--accent-text:#0d4a32;
+  --blue:#1a4f8a;--blue-light:#e8f0f9;--blue-text:#0d3362;
+  --red:#c0392b;--red-light:#fdf0ee;
+  --radius:6px;--radius-lg:10px;
+  --shadow:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+}
+body{font-family:Georgia,serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;min-height:100vh}
+/* Header */
+.app-header{background:var(--accent);color:#fff;padding:14px 24px;display:flex;align-items:center;justify-content:space-between}
+.app-header h1{font-size:17px;font-weight:normal;letter-spacing:.02em}
+.app-header span{font-size:12px;opacity:.7;font-family:monospace}
+/* Layout */
+.app-body{display:flex;min-height:calc(100vh - 49px)}
+.sidebar{width:185px;background:var(--surface);border-right:1px solid var(--border);padding:14px 0;flex-shrink:0}
+.main{flex:1;padding:22px;overflow-x:hidden}
+/* Nav */
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 18px;cursor:pointer;font-size:13px;color:var(--text2);border-left:3px solid transparent;transition:all .15s}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{border-left-color:var(--accent);background:var(--accent-light);color:var(--accent-text);font-weight:600}
+.nav-icon{width:16px;text-align:center;font-size:13px}
+.nav-divider{height:1px;background:var(--border);margin:8px 14px}
+/* Sections */
+.section{display:none}.section.active{display:block}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:8px}
+.section-title{font-size:17px;font-weight:normal;letter-spacing:.01em}
+/* Cards */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px 20px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card-title{font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:12px}
+/* Grid */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:11px}
+.grid-4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:11px}
+.grid-5{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:11px}
+.span-2{grid-column:span 2}
+/* Form */
+.field label{display:block;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+input,select,textarea{width:100%;padding:7px 10px;font-size:13px;font-family:inherit;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);transition:border-color .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+input[readonly]{background:var(--surface2);color:var(--text2)}
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;font-size:13px;font-family:inherit;border-radius:var(--radius);cursor:pointer;border:1px solid var(--border2);background:var(--surface);color:var(--text);transition:all .15s;white-space:nowrap}
+.btn:hover{background:var(--surface2)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-text);border-color:var(--accent-text)}
+.btn-blue{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn-blue:hover{background:var(--blue-text)}
+.btn-danger{background:none;border-color:#e8c4c0;color:var(--red);font-size:12px;padding:4px 9px}
+.btn-danger:hover{background:var(--red-light)}
+.btn-edit{background:none;border-color:#b8d4f0;color:var(--blue);font-size:12px;padding:4px 9px}
+.btn-edit:hover{background:var(--blue-light)}
+.btn-sm{font-size:12px;padding:5px 11px}
+.btn-back{background:var(--surface2);border-color:var(--border2);color:var(--text2);font-size:13px;padding:6px 14px}
+.btn-back:hover{background:var(--border);color:var(--text)}
+.btn-group{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+/* Metrics */
+.metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin-bottom:14px}
+.metric{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px 14px}
+.metric-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text3);margin-bottom:5px}
+.metric-val{font-size:17px;color:var(--text);font-family:'Courier New',monospace}
+.metric.accent{border-left:3px solid var(--accent)}
+.metric.accent .metric-val{color:var(--accent-text)}
+/* Tables */
+.table-wrap{overflow-x:auto;border-radius:var(--radius-lg);border:1px solid var(--border);background:var(--surface)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{padding:9px 11px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text2);background:var(--surface2);border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:8px 11px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+.tfoot td{background:var(--surface2);font-weight:700;font-family:'Courier New',monospace}
+.num{text-align:right;font-family:'Courier New',monospace}
+/* Clickable row */
+.clickable-row{cursor:pointer}
+.clickable-row:hover td{background:var(--accent-light)!important}
+/* Badges */
+.badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:3px;letter-spacing:.04em}
+.badge-green{background:var(--accent-light);color:var(--accent-text)}
+.badge-blue{background:var(--blue-light);color:var(--blue-text)}
+.badge-gray{background:var(--surface2);color:var(--text2);border:1px solid var(--border)}
+/* Vendor card */
+.vendor-list{display:grid;gap:9px}
+.vendor-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px 16px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow)}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--accent-light);color:var(--accent-text);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;letter-spacing:.05em}
+/* Line item */
+.li-wrap{border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px;margin-bottom:9px;background:var(--surface2)}
+.li-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+.li-num{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.07em}
+/* Supply toggle */
+.supply-toggle{display:flex;border:1px solid var(--border2);border-radius:var(--radius);overflow:hidden}
+.supply-opt{padding:7px 13px;font-size:12px;font-weight:600;cursor:pointer;border:none;background:var(--surface);color:var(--text2);transition:all .15s}
+.supply-opt.active{background:var(--accent);color:#fff}
+/* Alerts */
+.alert-success{background:var(--accent-light);border:1px solid #b2dbc9;color:var(--accent-text);border-radius:var(--radius);padding:9px 14px;font-size:13px;display:none;margin-bottom:11px}
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;display:none;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:var(--radius-lg);padding:24px;width:520px;max-width:95vw;box-shadow:0 8px 32px rgba(0,0,0,.18);position:relative}
+.modal-title{font-size:15px;font-weight:600;margin-bottom:16px;color:var(--text)}
+.modal-close{position:absolute;top:14px;right:16px;background:none;border:none;font-size:18px;cursor:pointer;color:var(--text3);line-height:1}
+.modal-close:hover{color:var(--text)}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+/* Bill detail */
+.bill-detail-header{background:var(--accent-light);border:1px solid #b2dbc9;border-radius:var(--radius-lg);padding:16px 20px;margin-bottom:14px}
+.bill-detail-meta{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.bill-detail-meta-item{font-size:12px}
+.bill-detail-meta-item .lbl{color:var(--text3);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.06em;margin-bottom:2px}
+/* Sync status bar */
+.sync-bar{background:var(--accent-text);color:#fff;font-size:12px;padding:5px 24px;display:flex;align-items:center;gap:10px;justify-content:space-between}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:#4caf50;flex-shrink:0;display:inline-block}
+.sync-dot.syncing{background:#ffb300;animation:pulse 1s infinite}
+.sync-dot.error{background:#e53935}
+.sync-dot.local{background:#888}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.sync-cfg-link{color:rgba(255,255,255,.7);text-decoration:underline;cursor:pointer;font-size:11px}
+.sync-cfg-link:hover{color:#fff}
+.toggle-chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);cursor:pointer;user-select:none;padding:4px 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}
+.toggle-chip:hover{background:var(--surface2)}
+.toggle-chip input{width:auto;margin:0;accent-color:var(--accent)}
+/* Filter bar */
+.filter-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.filter-bar select,.filter-bar input{width:auto;min-width:170px;padding:6px 10px;font-size:13px}
+/* Misc */
+.empty{padding:36px;text-align:center;color:var(--text3);font-size:13px}
+.text-sm{font-size:12px;color:var(--text2)}
+.mt-10{margin-top:10px}
+.mt-14{margin-top:14px}
+@media(max-width:768px){.sidebar{display:none}.grid-4,.grid-5{grid-template-columns:1fr 1fr}.metrics{grid-template-columns:1fr 1fr}}
+/* Login screen */
+.login-overlay{position:fixed;inset:0;background:#1a1a18;z-index:9999;display:flex;align-items:center;justify-content:center}
+.login-box{background:var(--surface);border-radius:var(--radius-lg);padding:36px 40px;width:360px;max-width:92vw;box-shadow:0 8px 40px rgba(0,0,0,.4)}
+.login-logo{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--accent);text-transform:uppercase;margin-bottom:6px}
+.login-title{font-size:20px;font-weight:normal;color:var(--text);margin-bottom:4px}
+.login-sub{font-size:12px;color:var(--text3);margin-bottom:24px}
+.login-field{margin-bottom:14px}
+.login-field label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text3);margin-bottom:5px}
+.login-field input{width:100%;padding:9px 12px;font-size:14px;font-family:inherit;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);transition:border-color .15s}
+.login-field input:focus{outline:none;border-color:var(--accent)}
+.login-btn{width:100%;padding:10px;font-size:14px;font-family:inherit;border:none;border-radius:var(--radius);background:var(--accent);color:#fff;cursor:pointer;margin-top:6px;transition:background .15s}
+.login-btn:hover{background:var(--accent-text)}
+.login-error{font-size:12px;color:var(--red);margin-top:10px;min-height:18px;text-align:center}
+.login-footer{font-size:11px;color:var(--text3);text-align:center;margin-top:18px}</style>
+</head>
+<body>
+
+<!-- ═══ LOGIN SCREEN ═══ -->
+<div class="login-overlay" id="login-overlay">
+  <div class="login-box">
+    <div class="login-logo">Wadera Associates</div>
+    <div class="login-title">GST Billing Tool</div>
+    <div class="login-sub">Please sign in to continue</div>
+    <div class="login-field">
+      <label>Username</label>
+      <input type="text" id="login-user" placeholder="Enter username" autocomplete="username" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div class="login-field">
+      <label>Password</label>
+      <input type="password" id="login-pass" placeholder="Enter password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="login-btn" onclick="doLogin()">Sign in</button>
+    <div class="login-error" id="login-error"></div>
+    <div class="login-footer">Wadera Associates · GST Billing Tool PRO</div>
+  </div>
+</div>
+<div class="app-header">
+  <h1>&#9632; Wadera Associates GST Billing Tool — PRO</h1>
+  <div style="display:flex;align-items:center;gap:16px">
+    <span id="fy-label" style="font-size:12px;opacity:.7;font-family:monospace">FY 2025–26</span>
+    <button onclick="logout()" style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;padding:4px 12px;font-size:12px;border-radius:4px;cursor:pointer;font-family:inherit">Sign out</button>
+  </div>
+</div>
+<div class="sync-bar" id="sync-bar">
+  <div style="display:flex;align-items:center;gap:8px">
+    <span class="sync-dot local" id="sync-dot"></span>
+    <span id="sync-status">Not connected to Google Sheets — using local storage</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:14px">
+    <span id="sync-migrate-wrap" style="display:none">
+      <span class="sync-cfg-link" onclick="migrateToSheets()">&#8679; Push local data to Sheets</span>
+    </span>
+    <span class="sync-cfg-link" onclick="openSheetsConfig()">&#9881; Configure Sheets</span>
+  </div>
+</div>
+
+<!-- ═══════════════════ SHEETS CONFIG MODAL ═══════════════════ -->
+<div class="modal-overlay" id="sheets-modal">
+  <div class="modal" style="width:500px">
+    <button class="modal-close" onclick="closeSheetsConfig()">&#10005;</button>
+    <div class="modal-title">&#9881; Connect to Google Sheets</div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:16px;line-height:1.7">
+      Paste your Apps Script <strong>Web App deployment URL</strong> below.<br>
+      <span style="font-size:11px;color:var(--text3)">Deploy → New deployment → Web app · Execute as: Me · Access: Anyone</span>
+    </p>
+    <div class="field">
+      <label>Apps Script Web App URL</label>
+      <input id="sheets-url-input" placeholder="https://script.google.com/macros/s/…/exec" style="font-size:12px;font-family:monospace">
+    </div>
+    <div id="sheets-test-result" style="margin-top:10px;font-size:12px;min-height:18px"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeSheetsConfig()">Cancel</button>
+      <button class="btn btn-blue btn-sm" onclick="testSheetsConnection()">Test connection</button>
+      <button class="btn btn-primary" onclick="saveSheetsConfig()">&#10003; Save &amp; connect</button>
+    </div>
+  </div>
+</div>
+
+<div class="app-body">
+  <nav class="sidebar">
+    <div class="nav-item active" onclick="showSection('vendors')"><span class="nav-icon">&#9632;</span> Vendors</div>
+    <div class="nav-item" onclick="showSection('entry')"><span class="nav-icon">+</span> Bill Entry</div>
+    <div class="nav-divider"></div>
+    <div class="nav-item" onclick="showSection('bills')"><span class="nav-icon">&#9776;</span> All Bills</div>
+    <div class="nav-item" onclick="showSection('hsn')"><span class="nav-icon">&#8721;</span> HSN Summary</div>
+    <div class="nav-item" onclick="showSection('gstr1')"><span class="nav-icon">&#128202;</span> GSTR-1</div>
+    <div class="nav-divider"></div>
+    <div class="nav-item" onclick="exportExcel()"><span class="nav-icon">&#8595;</span> Export Excel</div>
+  </nav>
+
+  <main class="main">
+
+    <!-- ═══════════════════ VENDORS ═══════════════════ -->
+    <div class="section active" id="sec-vendors">
+      <div class="section-header">
+        <h2 class="section-title">Vendors &amp; Parties</h2>
+        <span class="text-sm" id="vendor-count">0 vendors</span>
+      </div>
+      <div class="card">
+        <div class="card-title">Add new vendor</div>
+        <div class="grid-3" style="margin-bottom:11px">
+          <div class="field"><label>Party name *</label><input id="v-name" placeholder="e.g. Sharma Traders"></div>
+          <div class="field"><label>GSTIN</label><input id="v-gstin" placeholder="22AAAAA0000A1Z5" style="text-transform:uppercase"></div>
+          <div class="field"><label>State / UT</label>
+            <select id="v-state">
+              <option value="">Select state…</option>
+              <option>Andaman &amp; Nicobar Islands</option><option>Andhra Pradesh</option><option>Arunachal Pradesh</option>
+              <option>Assam</option><option>Bihar</option><option>Chandigarh</option><option>Chhattisgarh</option>
+              <option>Dadra &amp; Nagar Haveli and Daman &amp; Diu</option><option>Delhi</option><option>Goa</option>
+              <option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jammu &amp; Kashmir</option>
+              <option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Ladakh</option>
+              <option>Lakshadweep</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option>
+              <option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option>
+              <option>Puducherry</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option>
+              <option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option>
+              <option>Uttarakhand</option><option>West Bengal</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="field span-2"><label>Address</label><input id="v-addr" placeholder="Street, City, PIN"></div>
+          <div class="field"><label>Phone</label><input id="v-phone" placeholder="9876543210" type="tel"></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:12px">
+          <button class="btn btn-primary" onclick="addVendor()">Add vendor</button>
+        </div>
+      </div>
+      <div id="vendor-list"><div class="empty">No vendors added yet.</div></div>
+    </div>
+
+    <!-- ═══════════════════ BILL ENTRY ═══════════════════ -->
+    <div class="section" id="sec-entry">
+      <div class="section-header">
+        <h2 class="section-title">New Bill Entry</h2>
+        <button class="btn btn-sm" onclick="clearEntry()">&#10005; Clear form</button>
+      </div>
+      <div class="alert-success" id="save-alert">&#10003; Bill saved successfully!</div>
+      <div class="card">
+        <div class="card-title">Bill details</div>
+        <div class="grid-4" style="margin-bottom:11px">
+          <div class="field"><label>Vendor / Party *</label>
+            <select id="b-vendor"><option value="">Select vendor…</option></select>
+          </div>
+          <div class="field"><label>Bill / Invoice no. *</label><input id="b-billno" placeholder="INV-001"></div>
+          <div class="field"><label>Bill date *</label><input id="b-date" type="date"></div>
+          <div class="field"><label>Bill type</label>
+            <select id="b-type">
+              <option value="B2B">B2B – Registered</option>
+              <option value="B2C">B2C – Unregistered</option>
+              <option value="Import">Import</option>
+              <option value="Export">Export</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" style="max-width:340px">
+          <label>Supply type</label>
+          <div class="supply-toggle" id="supply-toggle">
+            <button class="supply-opt active" onclick="setSupply('intra')">Intra-State (CGST + SGST)</button>
+            <button class="supply-opt" onclick="setSupply('inter')">Inter-State (IGST)</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Buyer details <span style="font-weight:400;font-size:11px;color:var(--text3);text-transform:none;letter-spacing:0">(optional — for B2B sales)</span></div>
+        <div class="grid-4" style="margin-bottom:0">
+          <div class="field span-2"><label>Buyer name</label><input id="b-buyer-name" placeholder="e.g. Rajesh Enterprises"></div>
+          <div class="field"><label>Buyer GSTIN</label><input id="b-buyer-gstin" placeholder="07AAAAA0000A1Z5" style="text-transform:uppercase"></div>
+          <div class="field"><label>Buyer State / UT</label>
+            <select id="b-buyer-state">
+              <option value="">Select state…</option>
+              <option>Andaman &amp; Nicobar Islands</option><option>Andhra Pradesh</option><option>Arunachal Pradesh</option>
+              <option>Assam</option><option>Bihar</option><option>Chandigarh</option><option>Chhattisgarh</option>
+              <option>Dadra &amp; Nagar Haveli and Daman &amp; Diu</option><option>Delhi</option><option>Goa</option>
+              <option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jammu &amp; Kashmir</option>
+              <option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Ladakh</option>
+              <option>Lakshadweep</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option>
+              <option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option>
+              <option>Puducherry</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option>
+              <option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option>
+              <option>Uttarakhand</option><option>West Bengal</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:11px">
+          <div class="field" style="max-width:320px">
+            <label>Taxable value range</label>
+            <select id="b-taxable-range">
+              <option value="">Select range…</option>
+              <option value="below1L">Below ₹1,00,000</option>
+              <option value="above1L">₹1,00,000 and above</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Line items</div>
+        <div id="line-items"></div>
+        <button class="btn btn-sm mt-10" onclick="addLineItem()">+ Add line item</button>
+      </div>
+      <div class="card">
+        <div class="card-title">Bill totals</div>
+        <div class="metrics">
+          <div class="metric"><div class="metric-label">Taxable amount</div><div class="metric-val" id="t-taxable">0.00</div></div>
+          <div class="metric"><div class="metric-label">CGST</div><div class="metric-val" id="t-cgst">0.00</div></div>
+          <div class="metric"><div class="metric-label">SGST / UTGST</div><div class="metric-val" id="t-sgst">0.00</div></div>
+          <div class="metric"><div class="metric-label">IGST</div><div class="metric-val" id="t-igst">0.00</div></div>
+          <div class="metric accent"><div class="metric-label">Total bill value</div><div class="metric-val" id="t-total">0.00</div></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+          <button class="btn" onclick="clearEntry()">Clear</button>
+          <button class="btn btn-primary" onclick="saveBill()">&#10003; Save bill</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════ ALL BILLS ═══════════════════ -->
+    <div class="section" id="sec-bills">
+      <!-- Bill list view -->
+      <div id="bills-list-view">
+        <div class="section-header">
+          <h2 class="section-title">All Bills</h2>
+          <div class="btn-group">
+            <button class="btn btn-blue btn-sm" onclick="exportExcel()">&#8595; Export Excel</button>
+          </div>
+        </div>
+        <div class="filter-bar">
+          <select id="bills-vendor-filter" onchange="applyBillsFilter()">
+            <option value="">All vendors</option>
+          </select>
+          <select id="bills-month-filter" onchange="applyBillsFilter()">
+            <option value="">All months</option>
+          </select>
+          <input style="min-width:160px" placeholder="Search bill no…" oninput="applyBillsFilter()" id="bill-search">
+        </div>
+        <div class="table-wrap" id="bills-table-wrap"><div class="empty">No bills saved yet.</div></div>
+      </div>
+      <!-- Bill detail view -->
+      <div id="bills-detail-view" style="display:none">
+        <div style="margin-bottom:14px">
+          <button class="btn btn-back" onclick="closeBillDetail()">&#8592; Back to all bills</button>
+        </div>
+        <div class="bill-detail-header" id="bill-detail-header"></div>
+        <div class="card" style="padding:0;overflow:hidden">
+          <div id="bill-detail-items"></div>
+        </div>
+        <div class="metrics" id="bill-detail-totals" style="margin-top:14px"></div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════ HSN SUMMARY ═══════════════════ -->
+    <div class="section" id="sec-hsn">
+      <div class="section-header">
+        <h2 class="section-title">HSN / SAC Summary</h2>
+        <button class="btn btn-blue btn-sm" onclick="exportExcel()">&#8595; Export Excel</button>
+      </div>
+      <div class="filter-bar">
+        <select id="hsn-vendor-filter" onchange="renderHSN()">
+          <option value="">All vendors</option>
+        </select>
+        <select id="hsn-month-filter" onchange="renderHSN()">
+          <option value="">All months</option>
+        </select>
+        <label class="toggle-chip" id="hsn-billno-toggle-label">
+          <input type="checkbox" id="hsn-show-billno" onchange="renderHSN()"> Show bill numbers
+        </label>
+      </div>
+      <div class="metrics" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+        <div class="metric"><div class="metric-label">Total taxable</div><div class="metric-val" id="h-taxable">0.00</div></div>
+        <div class="metric"><div class="metric-label">CGST + SGST</div><div class="metric-val" id="h-cs">0.00</div></div>
+        <div class="metric"><div class="metric-label">IGST</div><div class="metric-val" id="h-igst">0.00</div></div>
+        <div class="metric accent"><div class="metric-label">Grand total</div><div class="metric-val" id="h-total">0.00</div></div>
+      </div>
+      <div class="table-wrap" id="hsn-table-wrap"><div class="empty">No data yet.</div></div>
+    </div>
+
+    <!-- ═══════════════════ GSTR-1 ═══════════════════ -->
+    <div class="section" id="sec-gstr1">
+      <div class="section-header">
+        <h2 class="section-title">GSTR-1 HSN Summary</h2>
+        <button class="btn btn-blue btn-sm" onclick="exportGSTR1()">&#8595; Export Excel</button>
+      </div>
+      <div class="filter-bar">
+        <select id="gstr1-vendor-filter" onchange="renderGSTR1()">
+          <option value="">All vendors</option>
+        </select>
+        <select id="gstr1-month-filter" onchange="renderGSTR1()">
+          <option value="">All months</option>
+        </select>
+      </div>
+      <div class="table-wrap" id="gstr1-table-wrap"><div class="empty">No data yet.</div></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ═══════════════════ VENDOR EDIT MODAL ═══════════════════ -->
+<div class="modal-overlay" id="vendor-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeVendorModal()">&#10005;</button>
+    <div class="modal-title">Edit vendor</div>
+    <input type="hidden" id="edit-v-id">
+    <div class="grid-3" style="margin-bottom:11px">
+      <div class="field"><label>Party name *</label><input id="edit-v-name" placeholder="Party name"></div>
+      <div class="field"><label>GSTIN</label><input id="edit-v-gstin" placeholder="GSTIN" style="text-transform:uppercase"></div>
+      <div class="field"><label>State / UT</label>
+        <select id="edit-v-state">
+          <option value="">Select state…</option>
+          <option>Andaman &amp; Nicobar Islands</option><option>Andhra Pradesh</option><option>Arunachal Pradesh</option>
+          <option>Assam</option><option>Bihar</option><option>Chandigarh</option><option>Chhattisgarh</option>
+          <option>Dadra &amp; Nagar Haveli and Daman &amp; Diu</option><option>Delhi</option><option>Goa</option>
+          <option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jammu &amp; Kashmir</option>
+          <option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Ladakh</option>
+          <option>Lakshadweep</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option>
+          <option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option>
+          <option>Puducherry</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option>
+          <option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option>
+          <option>Uttarakhand</option><option>West Bengal</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid-3">
+      <div class="field span-2"><label>Address</label><input id="edit-v-addr" placeholder="Address"></div>
+      <div class="field"><label>Phone</label><input id="edit-v-phone" placeholder="Phone" type="tel"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeVendorModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveVendorEdit()">&#10003; Save changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ EXPORT PICKER MODAL ═══════════════════ -->
+<div class="modal-overlay" id="export-modal">
+  <div class="modal" style="width:420px">
+    <button class="modal-close" onclick="closeExportModal()">&#10005;</button>
+    <div class="modal-title">&#8595; Download Excel</div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:14px">Choose vendor and month to filter the export.</p>
+    <div class="grid-2" style="margin-bottom:0">
+      <div class="field">
+        <label>Vendor</label>
+        <select id="export-vendor-select" onchange="updateExportInfo()">
+          <option value="">All vendors</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Month</label>
+        <select id="export-month-select" onchange="updateExportInfo()">
+          <option value="">All months</option>
+        </select>
+      </div>
+    </div>
+    <div id="export-vendor-info" style="margin-top:10px;font-size:12px;color:var(--text3);min-height:18px"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeExportModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="doExport()">&#8595; Download Excel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════
+   DATA & GOOGLE SHEETS SYNC LAYER
+═══════════════════════════════════ */
+let vendors = JSON.parse(localStorage.getItem('gst_vendors2') || '[]');
+let bills   = JSON.parse(localStorage.getItem('gst_bills2')   || '[]');
+let lineCount = 0;
+let supplyType = 'intra';
+let SHEETS_URL = localStorage.getItem('gst_sheets_url') || '';
+
+/* ── Always persist to localStorage as backup ── */
+function persistLocal(){
+  localStorage.setItem('gst_vendors2', JSON.stringify(vendors));
+  localStorage.setItem('gst_bills2',   JSON.stringify(bills));
+}
+
+/* ── Status helpers ── */
+function setSyncStatus(state, msg){
+  const dot = document.getElementById('sync-dot');
+  const txt = document.getElementById('sync-status');
+  dot.className = 'sync-dot ' + state;   // local | syncing | ok | error
+  txt.textContent = msg;
+}
+
+/* ── Central persist: local + sheets ── */
+async function persist(action, payload){
+  persistLocal();
+  if(!SHEETS_URL) return;
+  setSyncStatus('syncing','Syncing to Google Sheets…');
+  try {
+    const res = await fetch(SHEETS_URL, {
+      method:'POST',
+      body: JSON.stringify({action, ...payload})
+    });
+    const data = await res.json();
+    if(data.error) throw new Error(data.error);
+    setSyncStatus('ok','Synced to Google Sheets ✓');
+  } catch(e){
+    setSyncStatus('error','Sync failed: '+e.message+' — data saved locally');
+  }
+}
+
+/* ── Load all data from Sheets on startup ── */
+async function loadFromSheets(){
+  if(!SHEETS_URL) return;
+  setSyncStatus('syncing','Loading data from Google Sheets…');
+  try {
+    const res  = await fetch(SHEETS_URL+'?action=getAll');
+    const data = await res.json();
+    if(data.error) throw new Error(data.error);
+    vendors = data.vendors || [];
+    bills   = data.bills   || [];
+    persistLocal();
+    setSyncStatus('ok','Connected · Data loaded from Google Sheets ✓');
+    renderVendors();
+    populateMonthFilter('bills-month-filter');
+    populateMonthFilter('hsn-month-filter');
+    populateMonthFilter('gstr1-month-filter');
+  } catch(e){
+    setSyncStatus('error','Could not load from Sheets: '+e.message+' — using local data');
+  }
+}
+
+/* ── Google Sheets config modal ── */
+function openSheetsConfig(){
+  document.getElementById('sheets-url-input').value = SHEETS_URL;
+  document.getElementById('sheets-test-result').textContent = '';
+  document.getElementById('sheets-modal').classList.add('open');
+}
+function closeSheetsConfig(){
+  document.getElementById('sheets-modal').classList.remove('open');
+}
+async function testSheetsConnection(){
+  const url = document.getElementById('sheets-url-input').value.trim();
+  const res  = document.getElementById('sheets-test-result');
+  if(!url){ res.textContent='Please enter a URL.'; res.style.color='var(--red)'; return; }
+  res.textContent = 'Testing…'; res.style.color='var(--text2)';
+  try {
+    const r    = await fetch(url+'?action=getAll');
+    const data = await r.json();
+    if(data.error) throw new Error(data.error);
+    res.textContent = '✓ Connection successful! Found '+(data.vendors||[]).length+' vendors and '+(data.bills||[]).length+' bills.';
+    res.style.color='var(--accent)';
+  } catch(e){
+    res.textContent = '✗ Failed: '+e.message;
+    res.style.color='var(--red)';
+  }
+}
+async function saveSheetsConfig(){
+  const url = document.getElementById('sheets-url-input').value.trim();
+  if(!url){ alert('Please enter the Web App URL.'); return; }
+  SHEETS_URL = url;
+  localStorage.setItem('gst_sheets_url', SHEETS_URL);
+  closeSheetsConfig();
+  // Check if there is local data to migrate
+  const hasLocal = vendors.length>0||bills.length>0;
+  document.getElementById('sync-migrate-wrap').style.display = hasLocal?'':'none';
+  await loadFromSheets();
+}
+async function migrateToSheets(){
+  if(!SHEETS_URL){ alert('Configure Sheets URL first.'); return; }
+  if(!confirm('Push all local data ('+vendors.length+' vendors, '+bills.length+' bills) to Google Sheets? This will overwrite any data already in Sheets.')){ return; }
+  setSyncStatus('syncing','Migrating local data to Google Sheets…');
+  try {
+    const res  = await fetch(SHEETS_URL, {
+      method:'POST', body: JSON.stringify({action:'syncAll', vendors, bills})
+    });
+    const data = await res.json();
+    if(data.error) throw new Error(data.error);
+    setSyncStatus('ok','Migration complete — '+data.vendorCount+' vendors, '+data.billCount+' bills pushed ✓');
+    document.getElementById('sync-migrate-wrap').style.display='none';
+    alert('Migration complete! '+data.vendorCount+' vendors and '+data.billCount+' bills are now in your Google Sheet.');
+  } catch(e){
+    setSyncStatus('error','Migration failed: '+e.message);
+  }
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('sheets-modal').addEventListener('click',function(e){ if(e.target===this) closeSheetsConfig(); });
+});
+
+/* ═══════ HELPERS ═══════ */
+function r2(n){ return Math.round((parseFloat(n)||0)*100)/100; }
+function inr(n){ return '₹ '+(r2(n)).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fmtQ(n){ return (parseFloat(n)||0).toLocaleString('en-IN',{maximumFractionDigits:3}); }
+function ini(name){ return (name||'?').split(' ').slice(0,2).map(w=>w[0]||'').join('').toUpperCase(); }
+function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+/* ═══════ MONTH FILTER HELPERS ═══════ */
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function billMonthKey(b){
+  // b.date is YYYY-MM-DD
+  if(!b.date) return '';
+  const parts = b.date.split('-');
+  if(parts.length < 2) return '';
+  const yr = parts[0]; const mo = parseInt(parts[1],10)-1;
+  return yr+'-'+String(mo+1).padStart(2,'0'); // e.g. "2025-04"
+}
+
+function monthKeyLabel(key){
+  // "2025-04" → "Apr-2025"
+  const parts = key.split('-');
+  return MONTHS[parseInt(parts[1],10)-1]+'-'+parts[0];
+}
+
+function populateMonthFilter(selId){
+  const sel = document.getElementById(selId);
+  if(!sel) return;
+  const cur = sel.value;
+  // collect unique month keys from bills, sorted descending
+  const keys = [...new Set(bills.map(billMonthKey).filter(Boolean))].sort().reverse();
+  sel.innerHTML = '<option value="">All months</option>'+
+    keys.map(k=>`<option value="${k}">${monthKeyLabel(k)}</option>`).join('');
+  if(keys.includes(cur)) sel.value=cur;
+}
+
+function matchesMonth(b, monthKey){
+  if(!monthKey) return true;
+  return billMonthKey(b) === monthKey;
+}
+
+/* ═══════ NAV ═══════ */
+const NAV_IDS = ['vendors','entry','bills','hsn','gstr1','','excel'];
+function showSection(id){
+  document.querySelectorAll('.nav-item').forEach((el,i)=>el.classList.toggle('active',NAV_IDS[i]===id));
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  const sec = document.getElementById('sec-'+id);
+  if(sec) sec.classList.add('active');
+  if(id==='entry'){ populateVendorSelect(); recalc(); }
+  if(id==='bills'){ populateBillsVendorFilter(); populateMonthFilter('bills-month-filter'); applyBillsFilter(); }
+  if(id==='hsn'){   populateHSNVendorFilter(); populateMonthFilter('hsn-month-filter'); renderHSN(); }
+  if(id==='gstr1'){ populateGSTR1VendorFilter(); populateMonthFilter('gstr1-month-filter'); renderGSTR1(); }
+}
+
+/* ═══════ SUPPLY TYPE ═══════ */
+function setSupply(type){
+  supplyType = type;
+  document.querySelectorAll('.supply-opt').forEach((b,i)=>b.classList.toggle('active',(i===0&&type==='intra')||(i===1&&type==='inter')));
+  recalc();
+}
+
+/* ═══════════════════════════════════
+   VENDORS
+═══════════════════════════════════ */
+function addVendor(){
+  const name = document.getElementById('v-name').value.trim();
+  if(!name){ alert('Party name is required.'); return; }
+  const v = {
+    id: Date.now(), name,
+    gstin: document.getElementById('v-gstin').value.trim().toUpperCase(),
+    state: document.getElementById('v-state').value.trim(),
+    addr:  document.getElementById('v-addr').value.trim(),
+    phone: document.getElementById('v-phone').value.trim()
+  };
+  vendors.push(v);
+  persist('saveVendor', {data: v});
+  ['v-name','v-gstin','v-state','v-addr','v-phone'].forEach(id=>document.getElementById(id).value='');
+  renderVendors();
+}
+
+function renderVendors(){
+  const el = document.getElementById('vendor-list');
+  document.getElementById('vendor-count').textContent = vendors.length+' vendor'+(vendors.length!==1?'s':'');
+  if(!vendors.length){ el.innerHTML='<div class="empty">No vendors added yet. Add your first vendor above.</div>'; return; }
+  el.innerHTML = '<div class="vendor-list">'+vendors.map((v)=>`
+    <div class="vendor-card">
+      <div class="avatar">${esc(ini(v.name))}</div>
+      <div style="flex:1">
+        <div style="font-weight:600;font-size:14px">${esc(v.name)}</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:3px">
+          ${v.gstin?`<span class="badge badge-green">${esc(v.gstin)}</span> `:''}
+          ${esc(v.state||'')} ${v.addr?'· '+esc(v.addr):''} ${v.phone?'· '+esc(v.phone):''}
+        </div>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-edit" onclick="openVendorModal(${v.id})">&#9998; Edit</button>
+        <button class="btn btn-danger" onclick="deleteVendor(${v.id})">&#10005; Remove</button>
+      </div>
+    </div>`).join('')+'</div>';
+}
+
+function deleteVendor(id){
+  if(confirm('Remove this vendor?')){
+    vendors = vendors.filter(v=>v.id!==id);
+    persist('deleteVendor', {id: String(id)});
+    renderVendors();
+  }
+}
+
+/* Edit Modal */
+function openVendorModal(id){
+  const v = vendors.find(x=>x.id===id);
+  if(!v) return;
+  document.getElementById('edit-v-id').value  = id;
+  document.getElementById('edit-v-name').value  = v.name;
+  document.getElementById('edit-v-gstin').value = v.gstin||'';
+  document.getElementById('edit-v-state').value = v.state||'';
+  document.getElementById('edit-v-addr').value  = v.addr||'';
+  document.getElementById('edit-v-phone').value = v.phone||'';
+  document.getElementById('vendor-modal').classList.add('open');
+}
+function closeVendorModal(){
+  document.getElementById('vendor-modal').classList.remove('open');
+}
+function saveVendorEdit(){
+  const id = parseInt(document.getElementById('edit-v-id').value);
+  const name = document.getElementById('edit-v-name').value.trim();
+  if(!name){ alert('Party name is required.'); return; }
+  const v = vendors.find(x=>x.id===id);
+  if(!v) return;
+  v.name  = name;
+  v.gstin = document.getElementById('edit-v-gstin').value.trim().toUpperCase();
+  v.state = document.getElementById('edit-v-state').value.trim();
+  v.addr  = document.getElementById('edit-v-addr').value.trim();
+  v.phone = document.getElementById('edit-v-phone').value.trim();
+  bills.forEach(b=>{ if(b.vendorId==id){ b.vendorName=v.name; b.vendorGSTIN=v.gstin; } });
+  persist('updateVendor', {data: v});
+  closeVendorModal();
+  renderVendors();
+}
+// Close modal on overlay click
+document.getElementById('vendor-modal').addEventListener('click',function(e){ if(e.target===this) closeVendorModal(); });
+
+/* ═══════════════════════════════════
+   BILL ENTRY
+═══════════════════════════════════ */
+function populateVendorSelect(){
+  const sel = document.getElementById('b-vendor');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">Select vendor…</option>'+
+    vendors.map(v=>`<option value="${v.id}">${esc(v.name)}${v.gstin?' ('+esc(v.gstin)+')':''}</option>`).join('');
+  sel.value = cur;
+}
+
+const GST_RATES = [0,0.1,0.25,3,5,12,18,28];
+
+function addLineItem(){
+  lineCount++;
+  const id = lineCount;
+  const div = document.createElement('div');
+  div.id = 'li-'+id; div.className = 'li-wrap';
+  div.innerHTML = `
+    <div class="li-header">
+      <span class="li-num">Item ${id}</span>
+      <button class="btn btn-danger" onclick="removeLI(${id})">&#10005; Remove</button>
+    </div>
+    <div class="grid-5" style="margin-bottom:9px">
+      <div class="field span-2"><label>Item / Description</label><input id="li${id}-desc" placeholder="Product or service name"></div>
+      <div class="field"><label>HSN / SAC code</label><input id="li${id}-hsn" placeholder="e.g. 6109"></div>
+      <div class="field"><label>Quantity</label><input id="li${id}-qty" type="number" min="0" step="0.001" placeholder="0" oninput="recalcLI(${id})"></div>
+      <div class="field"><label>Unit</label>
+        <select id="li${id}-unit" onchange="handleUOMChange(${id})">
+          <option>Nos</option><option>Kg</option><option>Gm</option><option>Ltr</option><option>Mtr</option>
+          <option>Sqm</option><option>Box</option><option>Pcs</option><option>Set</option><option>Pair</option><option>Doz</option><option value="Others">Others</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid-4" style="margin-bottom:9px">
+      <div class="field"><label>Rate per unit (₹)</label><input id="li${id}-rate" type="number" min="0" step="0.01" placeholder="0.00" oninput="recalcLI(${id})"></div>
+      <div class="field"><label>GST rate (%)</label>
+        <select id="li${id}-gst" onchange="recalcLI(${id})">
+          ${GST_RATES.map(r=>`<option value="${r}">${r}%</option>`).join('')}
+        </select>
+      </div>
+      <div class="field"><label>Taxable amount (₹)</label><input id="li${id}-taxable" type="number" min="0" step="0.01" placeholder="0.00" oninput="taxableChangedLI(${id})"></div>
+      <div class="field"><label>Discount (₹)</label><input id="li${id}-disc" type="number" min="0" step="0.01" placeholder="0.00" oninput="recalcLI(${id})"></div>
+    </div>
+    <div class="grid-4">
+      <div class="field"><label id="li${id}-cgst-label">CGST (₹)</label><input id="li${id}-cgst" readonly></div>
+      <div class="field"><label id="li${id}-sgst-label">SGST / UTGST (₹)</label><input id="li${id}-sgst" readonly></div>
+      <div class="field"><label id="li${id}-igst-label">IGST (₹)</label><input id="li${id}-igst" readonly></div>
+      <div class="field"><label>Line total (₹)</label><input id="li${id}-total" readonly style="font-weight:600"></div>
+    </div>`;
+  document.getElementById('line-items').appendChild(div);
+  updateLILabels(id);
+}
+
+function handleUOMChange(id){
+  const sel = document.getElementById('li'+id+'-unit');
+  if(sel.value==='Others'){
+    const custom = prompt('Enter Unit of Measurement (UOM):');
+    if(custom){
+      const opt = document.createElement('option');
+      opt.value=custom; opt.text=custom; sel.add(opt); sel.value=custom;
+    } else { sel.value='Nos'; }
+  }
+}
+
+function updateLILabels(id){
+  const ig = supplyType==='inter';
+  document.getElementById('li'+id+'-cgst-label').textContent = ig?'CGST (₹) —':'CGST (₹)';
+  document.getElementById('li'+id+'-sgst-label').textContent = ig?'SGST (₹) —':'SGST / UTGST (₹)';
+  document.getElementById('li'+id+'-igst-label').textContent = ig?'IGST (₹)':'IGST (₹) —';
+  ['cgst','sgst'].forEach(f=>{ const el=document.getElementById('li'+id+'-'+f); if(el) el.style.opacity=ig?'0.4':'1'; });
+  const igEl=document.getElementById('li'+id+'-igst'); if(igEl) igEl.style.opacity=ig?'1':'0.4';
+}
+
+function removeLI(id){ document.getElementById('li-'+id).remove(); recalc(); }
+
+function recalcLI(id){
+  const qty=parseFloat(document.getElementById('li'+id+'-qty').value)||0;
+  const rate=parseFloat(document.getElementById('li'+id+'-rate').value)||0;
+  const disc=parseFloat(document.getElementById('li'+id+'-disc').value)||0;
+  const gstPct=parseFloat(document.getElementById('li'+id+'-gst').value)||0;
+  if(qty>0&&rate>0){
+    const taxable=r2(qty*rate-disc);
+    document.getElementById('li'+id+'-taxable').value=taxable.toFixed(2);
+    computeTax(id,taxable,gstPct);
+  }
+  updateBillTotals();
+}
+
+function taxableChangedLI(id){
+  const taxable=parseFloat(document.getElementById('li'+id+'-taxable').value)||0;
+  const gstPct=parseFloat(document.getElementById('li'+id+'-gst').value)||0;
+  computeTax(id,taxable,gstPct); updateBillTotals();
+}
+
+function computeTax(id,taxable,gstPct){
+  const tax=r2(taxable*gstPct/100);
+  if(supplyType==='intra'){
+    const half=r2(tax/2);
+    document.getElementById('li'+id+'-cgst').value=half.toFixed(2);
+    document.getElementById('li'+id+'-sgst').value=half.toFixed(2);
+    document.getElementById('li'+id+'-igst').value='0.00';
+    document.getElementById('li'+id+'-total').value=r2(taxable+half*2).toFixed(2);
+  } else {
+    document.getElementById('li'+id+'-cgst').value='0.00';
+    document.getElementById('li'+id+'-sgst').value='0.00';
+    document.getElementById('li'+id+'-igst').value=tax.toFixed(2);
+    document.getElementById('li'+id+'-total').value=r2(taxable+tax).toFixed(2);
+  }
+  updateLILabels(id);
+}
+
+function recalc(){
+  const ids=[...document.getElementById('line-items').querySelectorAll('[id$="-taxable"]')]
+    .map(el=>el.id.replace('li','').replace('-taxable',''));
+  ids.forEach(id=>{
+    const taxable=parseFloat(document.getElementById('li'+id+'-taxable').value)||0;
+    const gstPct=parseFloat(document.getElementById('li'+id+'-gst').value)||0;
+    if(taxable) computeTax(id,taxable,gstPct);
+    updateLILabels(id);
+  });
+  updateBillTotals();
+}
+
+function updateBillTotals(){
+  let taxable=0,cgst=0,sgst=0,igst=0;
+  const li=document.getElementById('line-items');
+  li.querySelectorAll('[id$="-taxable"]').forEach(el=>taxable+=parseFloat(el.value)||0);
+  li.querySelectorAll('[id$="-cgst"]').forEach(el=>cgst+=parseFloat(el.value)||0);
+  li.querySelectorAll('[id$="-sgst"]').forEach(el=>sgst+=parseFloat(el.value)||0);
+  li.querySelectorAll('[id$="-igst"]').forEach(el=>igst+=parseFloat(el.value)||0);
+  document.getElementById('t-taxable').textContent=inr(taxable);
+  document.getElementById('t-cgst').textContent=inr(cgst);
+  document.getElementById('t-sgst').textContent=inr(sgst);
+  document.getElementById('t-igst').textContent=inr(igst);
+  document.getElementById('t-total').textContent=inr(taxable+cgst+sgst+igst);
+}
+
+function getLineItems(){
+  return [...document.getElementById('line-items').querySelectorAll('[id$="-desc"]')].map(el=>{
+    const id=el.id.replace('li','').replace('-desc','');
+    return {
+      desc:document.getElementById('li'+id+'-desc').value,
+      hsn:document.getElementById('li'+id+'-hsn').value,
+      qty:parseFloat(document.getElementById('li'+id+'-qty').value)||0,
+      unit:document.getElementById('li'+id+'-unit').value,
+      rate:parseFloat(document.getElementById('li'+id+'-rate').value)||0,
+      disc:parseFloat(document.getElementById('li'+id+'-disc').value)||0,
+      gstPct:parseFloat(document.getElementById('li'+id+'-gst').value)||0,
+      taxable:parseFloat(document.getElementById('li'+id+'-taxable').value)||0,
+      cgst:parseFloat(document.getElementById('li'+id+'-cgst').value)||0,
+      sgst:parseFloat(document.getElementById('li'+id+'-sgst').value)||0,
+      igst:parseFloat(document.getElementById('li'+id+'-igst').value)||0,
+      total:parseFloat(document.getElementById('li'+id+'-total').value)||0
+    };
+  });
+}
+
+function saveBill(){
+  const vId=document.getElementById('b-vendor').value;
+  const billno=document.getElementById('b-billno').value.trim();
+  const date=document.getElementById('b-date').value;
+  if(!vId||!billno||!date){ alert('Please fill vendor, bill number, and date.'); return; }
+  const vendor=vendors.find(v=>v.id==vId);
+  const items=getLineItems().filter(i=>i.desc||i.hsn||i.taxable);
+  if(!items.length){ alert('Add at least one line item.'); return; }
+  const newBill = {
+    id:Date.now(),vendorId:vId,
+    vendorName:vendor?vendor.name:'',vendorGSTIN:vendor?vendor.gstin:'',
+    buyerName:document.getElementById('b-buyer-name').value.trim(),
+    buyerGSTIN:document.getElementById('b-buyer-gstin').value.trim().toUpperCase(),
+    buyerState:document.getElementById('b-buyer-state').value,
+    taxableRange:document.getElementById('b-taxable-range').value,
+    billno,date,type:document.getElementById('b-type').value,supplyType,items,
+    taxable:r2(items.reduce((s,i)=>s+i.taxable,0)),
+    cgst:r2(items.reduce((s,i)=>s+i.cgst,0)),
+    sgst:r2(items.reduce((s,i)=>s+i.sgst,0)),
+    igst:r2(items.reduce((s,i)=>s+i.igst,0)),
+    total:r2(items.reduce((s,i)=>s+i.total,0))
+  };
+  bills.push(newBill);
+  persist('saveBill', {data: newBill});
+  const al=document.getElementById('save-alert');
+  al.style.display='block'; setTimeout(()=>al.style.display='none',2500);
+  // Refresh month filter options in case a new month was introduced
+  populateMonthFilter('bills-month-filter');
+  populateMonthFilter('hsn-month-filter');
+  populateMonthFilter('gstr1-month-filter');
+  clearEntry();
+}
+
+function clearEntry(){
+  document.getElementById('b-vendor').value='';
+  document.getElementById('b-billno').value='';
+  document.getElementById('b-date').value='';
+  document.getElementById('b-buyer-name').value='';
+  document.getElementById('b-buyer-gstin').value='';
+  document.getElementById('b-buyer-state').value='';
+  document.getElementById('b-taxable-range').value='';
+  document.getElementById('line-items').innerHTML='';
+  lineCount=0; supplyType='intra';
+  document.querySelectorAll('.supply-opt').forEach((b,i)=>b.classList.toggle('active',i===0));
+  updateBillTotals();
+}
+
+function editBill(id){
+  const b=bills.find(x=>x.id===id);
+  if(!b) return;
+  showSection('entry');
+  populateVendorSelect();
+  document.getElementById('b-vendor').value=b.vendorId;
+  document.getElementById('b-billno').value=b.billno;
+  document.getElementById('b-date').value=b.date;
+  document.getElementById('b-type').value=b.type;
+  document.getElementById('b-buyer-name').value=b.buyerName||'';
+  document.getElementById('b-buyer-gstin').value=b.buyerGSTIN||'';
+  document.getElementById('b-buyer-state').value=b.buyerState||'';
+  document.getElementById('b-taxable-range').value=b.taxableRange||'';
+  supplyType=b.supplyType||'intra';
+  document.querySelectorAll('.supply-opt').forEach((btn,i)=>
+    btn.classList.toggle('active',(i===0&&supplyType==='intra')||(i===1&&supplyType==='inter')));
+  document.getElementById('line-items').innerHTML=''; lineCount=0;
+  b.items.forEach(item=>{
+    addLineItem();
+    const lid=lineCount;
+    document.getElementById('li'+lid+'-desc').value=item.desc||'';
+    document.getElementById('li'+lid+'-hsn').value=item.hsn||'';
+    document.getElementById('li'+lid+'-qty').value=item.qty||'';
+    // handle custom UOM
+    const unitSel=document.getElementById('li'+lid+'-unit');
+    let found=[...unitSel.options].some(o=>o.value===item.unit);
+    if(!found&&item.unit){ const o=document.createElement('option'); o.value=item.unit; o.text=item.unit; unitSel.add(o); }
+    unitSel.value=item.unit||'Nos';
+    document.getElementById('li'+lid+'-rate').value=item.rate||'';
+    document.getElementById('li'+lid+'-disc').value=item.disc||'';
+    document.getElementById('li'+lid+'-gst').value=item.gstPct||0;
+    document.getElementById('li'+lid+'-taxable').value=item.taxable||'';
+    computeTax(lid,item.taxable,item.gstPct);
+  });
+  bills=bills.filter(x=>x.id!==id);
+  persist('deleteBill', {id: String(id)});
+  updateBillTotals();
+}
+
+/* ═══════════════════════════════════
+   ALL BILLS — list + detail views
+═══════════════════════════════════ */
+function populateBillsVendorFilter(){
+  const sel=document.getElementById('bills-vendor-filter');
+  const cur=sel.value;
+  sel.innerHTML='<option value="">All vendors</option>'+
+    vendors.map(v=>`<option value="${v.id}">${esc(v.name)}</option>`).join('');
+  sel.value=cur;
+}
+
+function applyBillsFilter(){
+  const vId=document.getElementById('bills-vendor-filter').value;
+  const mo=document.getElementById('bills-month-filter').value;
+  const q=(document.getElementById('bill-search').value||'').toLowerCase();
+  const filtered=bills.filter(b=>
+    (!vId||b.vendorId==vId)&&
+    matchesMonth(b,mo)&&
+    (!q||b.billno.toLowerCase().includes(q)||b.vendorName.toLowerCase().includes(q)));
+  renderBillsTable(filtered);
+}
+
+function renderBillsTable(data){
+  const wrap=document.getElementById('bills-table-wrap');
+  if(!data.length){ wrap.innerHTML='<div class="empty">No bills found.</div>'; return; }
+  wrap.innerHTML=`<table>
+    <thead><tr>
+      <th>Date</th><th>Bill no.</th><th>Vendor</th><th>GSTIN</th><th>Buyer</th><th>Type</th><th>Supply</th>
+      <th class="num">Taxable</th><th class="num">CGST</th><th class="num">SGST</th>
+      <th class="num">IGST</th><th class="num">Total</th><th></th>
+    </tr></thead>
+    <tbody>${data.map(b=>`
+      <tr class="clickable-row" onclick="openBillDetail(${b.id})">
+        <td>${esc(b.date)}</td>
+        <td><span class="badge badge-gray">${esc(b.billno)}</span></td>
+        <td>${esc(b.vendorName)}</td>
+        <td style="font-size:11px;color:var(--text2)">${esc(b.vendorGSTIN||'—')}</td>
+        <td style="font-size:12px;color:var(--text2)">${b.buyerName?esc(b.buyerName):'—'}</td>
+        <td><span class="badge badge-green">${esc(b.type)}</span></td>
+        <td><span class="badge ${b.supplyType==='inter'?'badge-blue':'badge-gray'}">${b.supplyType==='inter'?'Inter':'Intra'}</span></td>
+        <td class="num">${inr(b.taxable)}</td>
+        <td class="num">${inr(b.cgst)}</td>
+        <td class="num">${inr(b.sgst)}</td>
+        <td class="num" style="${b.igst>0?'color:var(--blue);font-weight:600':'color:var(--text3)'}">${inr(b.igst)}</td>
+        <td class="num" style="font-weight:600;color:var(--accent-text)">${inr(b.total)}</td>
+        <td onclick="event.stopPropagation()" style="white-space:nowrap">
+          <button class="btn btn-edit btn-sm" onclick="editBill(${b.id})">&#9998; Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteBill(${b.id})">Del</button>
+        </td>
+      </tr>`).join('')}
+    </tbody>
+    <tfoot><tr>
+      <td colspan="7" class="tfoot">Totals (${data.length} bills)</td>
+      <td class="num tfoot">${inr(data.reduce((s,b)=>s+b.taxable,0))}</td>
+      <td class="num tfoot">${inr(data.reduce((s,b)=>s+b.cgst,0))}</td>
+      <td class="num tfoot">${inr(data.reduce((s,b)=>s+b.sgst,0))}</td>
+      <td class="num tfoot" style="color:var(--blue)">${inr(data.reduce((s,b)=>s+b.igst,0))}</td>
+      <td class="num tfoot" style="color:var(--accent-text)">${inr(data.reduce((s,b)=>s+b.total,0))}</td>
+      <td></td>
+    </tr></tfoot>
+  </table>`;
+}
+
+function deleteBill(id){
+  if(confirm('Delete this bill?')){
+    bills=bills.filter(b=>b.id!==id);
+    persist('deleteBill', {id: String(id)});
+    applyBillsFilter(); renderHSN();
+  }
+}
+
+/* Bill detail drill-down */
+function openBillDetail(id){
+  const b=bills.find(x=>x.id===id);
+  if(!b) return;
+  document.getElementById('bills-list-view').style.display='none';
+  document.getElementById('bills-detail-view').style.display='block';
+
+  // Header
+  document.getElementById('bill-detail-header').innerHTML=`
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <div>
+        <div style="font-size:16px;font-weight:600;color:var(--accent-text)">${esc(b.billno)}</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:2px">${esc(b.vendorName)} ${b.vendorGSTIN?'· '+esc(b.vendorGSTIN):''}</div>
+        ${b.buyerName?`<div style="font-size:12px;color:var(--text2);margin-top:2px">Buyer: <strong>${esc(b.buyerName)}</strong>${b.buyerGSTIN?' · '+esc(b.buyerGSTIN):''}${b.buyerState?' · '+esc(b.buyerState):''}${b.taxableRange?' · '+(b.taxableRange==='above1L'?'Above ₹1L':'Below ₹1L'):''}</div>`:''}
+      </div>
+      <div style="display:flex;gap:6px">
+        <span class="badge badge-green">${esc(b.type)}</span>
+        <span class="badge ${b.supplyType==='inter'?'badge-blue':'badge-gray'}">${b.supplyType==='inter'?'Inter-State':'Intra-State'}</span>
+      </div>
+    </div>
+    <div class="bill-detail-meta">
+      <div class="bill-detail-meta-item"><div class="lbl">Bill date</div>${esc(b.date)}</div>
+      <div class="bill-detail-meta-item"><div class="lbl">Taxable</div>${inr(b.taxable)}</div>
+      <div class="bill-detail-meta-item"><div class="lbl">${b.supplyType==='inter'?'IGST':'CGST + SGST'}</div>${inr(b.supplyType==='inter'?b.igst:b.cgst+b.sgst)}</div>
+      <div class="bill-detail-meta-item"><div class="lbl">Total</div><strong style="color:var(--accent-text)">${inr(b.total)}</strong></div>
+    </div>`;
+
+  // Items table
+  document.getElementById('bill-detail-items').innerHTML=`<table>
+    <thead><tr>
+      <th>#</th><th>Item / Description</th><th>HSN / SAC</th><th class="num">Qty</th><th>Unit</th>
+      <th class="num">Rate</th><th class="num">Disc</th><th>GST%</th>
+      <th class="num">Taxable</th><th class="num">CGST</th><th class="num">SGST</th>
+      <th class="num">IGST</th><th class="num">Total</th>
+    </tr></thead>
+    <tbody>${b.items.map((item,i)=>`<tr>
+      <td style="color:var(--text3)">${i+1}</td>
+      <td>${esc(item.desc||'—')}</td>
+      <td>${item.hsn?`<span class="badge badge-green">${esc(item.hsn)}</span>`:'—'}</td>
+      <td class="num">${fmtQ(item.qty)}</td>
+      <td>${esc(item.unit||'—')}</td>
+      <td class="num">${inr(item.rate)}</td>
+      <td class="num">${item.disc?inr(item.disc):'—'}</td>
+      <td>${item.gstPct}%</td>
+      <td class="num">${inr(item.taxable)}</td>
+      <td class="num">${inr(item.cgst)}</td>
+      <td class="num">${inr(item.sgst)}</td>
+      <td class="num" style="${item.igst>0?'color:var(--blue);font-weight:600':'color:var(--text3)'}">${inr(item.igst)}</td>
+      <td class="num" style="font-weight:600;color:var(--accent-text)">${inr(item.total)}</td>
+    </tr>`).join('')}
+    </tbody>
+    <tfoot><tr>
+      <td colspan="8" class="tfoot">Total</td>
+      <td class="num tfoot">${inr(b.taxable)}</td>
+      <td class="num tfoot">${inr(b.cgst)}</td>
+      <td class="num tfoot">${inr(b.sgst)}</td>
+      <td class="num tfoot" style="color:var(--blue)">${inr(b.igst)}</td>
+      <td class="num tfoot" style="color:var(--accent-text)">${inr(b.total)}</td>
+    </tr></tfoot>
+  </table>`;
+}
+
+function closeBillDetail(){
+  document.getElementById('bills-list-view').style.display='block';
+  document.getElementById('bills-detail-view').style.display='none';
+  applyBillsFilter();
+}
+
+/* ═══════════════════════════════════
+   HSN SUMMARY (with bill no. toggle)
+═══════════════════════════════════ */
+function populateHSNVendorFilter(){
+  const sel=document.getElementById('hsn-vendor-filter');
+  const cur=sel.value;
+  sel.innerHTML='<option value="">All vendors</option>'+
+    vendors.map(v=>`<option value="${v.id}">${esc(v.name)}</option>`).join('');
+  sel.value=cur;
+}
+
+function renderHSN(){
+  const vId=document.getElementById('hsn-vendor-filter').value;
+  const mo=document.getElementById('hsn-month-filter').value;
+  const showBillNo=document.getElementById('hsn-show-billno').checked;
+  // Build rows with bill-level detail if needed
+  const detailRows=[]; // {hsn, unit, billno, vendorName, qty, taxable, cgst, sgst, igst, total, gstRates}
+  const map={};
+  bills.filter(b=>(!vId||b.vendorId==vId)&&matchesMonth(b,mo)).forEach(b=>{
+    const isB2B = b.type==='B2B';
+    b.items.forEach(item=>{
+      const hsn=item.hsn||'(No HSN)';
+      const uom=item.unit||'Nos';
+      const key=hsn+'_'+uom;
+      // aggregate map
+      if(!map[key]) map[key]={hsn,unit:uom,qty:0,taxable:0,b2bTaxable:0,b2cTaxable:0,cgst:0,sgst:0,igst:0,total:0,gstRates:{}};
+      map[key].qty+=item.qty; map[key].taxable+=item.taxable;
+      map[key].b2bTaxable+=(isB2B?item.taxable:0);
+      map[key].b2cTaxable+=(!isB2B?item.taxable:0);
+      map[key].cgst+=item.cgst; map[key].sgst+=item.sgst;
+      map[key].igst+=item.igst; map[key].total+=item.total;
+      map[key].gstRates[(item.gstPct||0)+'%']=true;
+      // detail
+      detailRows.push({hsn,unit:uom,billno:b.billno,vendorName:b.vendorName,billType:b.type,
+        qty:item.qty,taxable:item.taxable,cgst:item.cgst,sgst:item.sgst,igst:item.igst,total:item.total,gstPct:item.gstPct});
+    });
+  });
+  let rows=Object.values(map).sort((a,b)=>a.hsn===b.hsn?a.unit.localeCompare(b.unit):a.hsn.localeCompare(b.hsn));
+  const totTaxable=rows.reduce((s,r)=>s+r.taxable,0);
+  const totCS=rows.reduce((s,r)=>s+r.cgst+r.sgst,0);
+  const totIGST=rows.reduce((s,r)=>s+r.igst,0);
+  const totTotal=rows.reduce((s,r)=>s+r.total,0);
+  document.getElementById('h-taxable').textContent=inr(totTaxable);
+  document.getElementById('h-cs').textContent=inr(totCS);
+  document.getElementById('h-igst').textContent=inr(totIGST);
+  document.getElementById('h-total').textContent=inr(totTotal);
+  const el=document.getElementById('hsn-table-wrap');
+  if(!rows.length){ el.innerHTML='<div class="empty">No data yet.</div>'; return; }
+
+  if(!showBillNo){
+    // Aggregated view
+    el.innerHTML=`<table>
+      <thead><tr>
+        <th>HSN / SAC</th><th>UOM</th><th class="num">Qty</th><th>GST %</th>
+        <th class="num">Taxable</th><th class="num">B2B Taxable</th><th class="num">B2C Taxable</th>
+        <th class="num">CGST</th><th class="num">SGST</th>
+        <th class="num">IGST</th><th class="num">Total</th>
+      </tr></thead>
+      <tbody>${rows.map(r=>`<tr>
+        <td><span class="badge badge-green">${esc(r.hsn)}</span></td>
+        <td>${esc(r.unit)}</td>
+        <td class="num">${fmtQ(r.qty)}</td>
+        <td>${Object.keys(r.gstRates).join(', ')}</td>
+        <td class="num">${inr(r.taxable)}</td>
+        <td class="num" style="color:var(--accent-text)">${r.b2bTaxable>0?inr(r.b2bTaxable):'—'}</td>
+        <td class="num" style="color:var(--blue)">${r.b2cTaxable>0?inr(r.b2cTaxable):'—'}</td>
+        <td class="num">${inr(r.cgst)}</td>
+        <td class="num">${inr(r.sgst)}</td>
+        <td class="num" style="${r.igst>0?'color:var(--blue);font-weight:600':'color:var(--text3)'}">${inr(r.igst)}</td>
+        <td class="num" style="font-weight:600;color:var(--accent-text)">${inr(r.total)}</td>
+      </tr>`).join('')}
+      </tbody>
+      <tfoot><tr>
+        <td colspan="4" class="tfoot">Grand total</td>
+        <td class="num tfoot">${inr(totTaxable)}</td>
+        <td class="num tfoot">${inr(rows.reduce((s,r)=>s+r.b2bTaxable,0))}</td>
+        <td class="num tfoot">${inr(rows.reduce((s,r)=>s+r.b2cTaxable,0))}</td>
+        <td class="num tfoot">${inr(rows.reduce((s,r)=>s+r.cgst,0))}</td>
+        <td class="num tfoot">${inr(rows.reduce((s,r)=>s+r.sgst,0))}</td>
+        <td class="num tfoot" style="color:var(--blue)">${inr(totIGST)}</td>
+        <td class="num tfoot" style="color:var(--accent-text)">${inr(totTotal)}</td>
+      </tr></tfoot>
+    </table>`;
+  } else {
+    // Detailed view with bill number
+    const sorted=[...detailRows].filter(r=>!vId||bills.find(b=>b.billno===r.billno&&b.vendorId==vId)||!vId);
+    // re-filter detailRows for vendor
+    const filteredDetail = vId
+      ? detailRows.filter(r=> bills.find(b=>b.billno===r.billno&&b.vendorId==vId))
+      : detailRows;
+    filteredDetail.sort((a,b)=>a.hsn===b.hsn?a.billno.localeCompare(b.billno):a.hsn.localeCompare(b.hsn));
+    el.innerHTML=`<table>
+      <thead><tr>
+        <th>HSN / SAC</th><th>Bill no.</th><th>Type</th><th>Vendor</th><th>UOM</th><th class="num">Qty</th><th>GST %</th>
+        <th class="num">Taxable</th><th class="num">CGST</th><th class="num">SGST</th>
+        <th class="num">IGST</th><th class="num">Total</th>
+      </tr></thead>
+      <tbody>${filteredDetail.map(r=>`<tr>
+        <td><span class="badge badge-green">${esc(r.hsn)}</span></td>
+        <td><span class="badge badge-gray">${esc(r.billno)}</span></td>
+        <td><span class="badge ${r.billType==='B2B'?'badge-green':'badge-blue'}">${esc(r.billType||'—')}</span></td>
+        <td style="font-size:12px;color:var(--text2)">${esc(r.vendorName)}</td>
+        <td>${esc(r.unit)}</td>
+        <td class="num">${fmtQ(r.qty)}</td>
+        <td>${r.gstPct}%</td>
+        <td class="num">${inr(r.taxable)}</td>
+        <td class="num">${inr(r.cgst)}</td>
+        <td class="num">${inr(r.sgst)}</td>
+        <td class="num" style="${r.igst>0?'color:var(--blue);font-weight:600':'color:var(--text3)'}">${inr(r.igst)}</td>
+        <td class="num" style="font-weight:600;color:var(--accent-text)">${inr(r.total)}</td>
+      </tr>`).join('')}
+      </tbody>
+      <tfoot><tr>
+        <td colspan="7" class="tfoot">Grand total</td>
+        <td class="num tfoot">${inr(filteredDetail.reduce((s,r)=>s+r.taxable,0))}</td>
+        <td class="num tfoot">${inr(filteredDetail.reduce((s,r)=>s+r.cgst,0))}</td>
+        <td class="num tfoot">${inr(filteredDetail.reduce((s,r)=>s+r.sgst,0))}</td>
+        <td class="num tfoot" style="color:var(--blue)">${inr(filteredDetail.reduce((s,r)=>s+r.igst,0))}</td>
+        <td class="num tfoot" style="color:var(--accent-text)">${inr(filteredDetail.reduce((s,r)=>s+r.total,0))}</td>
+      </tr></tfoot>
+    </table>`;
+  }
+}
+
+/* ═══════════════════════════════════
+   GSTR-1
+═══════════════════════════════════ */
+function populateGSTR1VendorFilter(){
+  const sel=document.getElementById('gstr1-vendor-filter');
+  const cur=sel.value;
+  sel.innerHTML='<option value="">All vendors</option>'+
+    vendors.map(v=>`<option value="${v.id}">${esc(v.name)}</option>`).join('');
+  sel.value=cur;
+}
+
+function renderGSTR1(){
+  const vId=document.getElementById('gstr1-vendor-filter').value;
+  const mo=document.getElementById('gstr1-month-filter').value;
+  const map={};
+  bills.filter(b=>(!vId||b.vendorId==vId)&&matchesMonth(b,mo)).forEach(b=>b.items.forEach(item=>{
+    const key=(item.hsn||'(No HSN)')+'_'+item.gstPct;
+    if(!map[key]) map[key]={hsn:item.hsn||'(No HSN)',gst:item.gstPct,qty:0,taxable:0,igst:0,cgst:0,sgst:0,total:0};
+    map[key].qty+=item.qty; map[key].taxable+=item.taxable;
+    map[key].cgst+=item.cgst; map[key].sgst+=item.sgst;
+    map[key].igst+=item.igst; map[key].total+=item.total;
+  }));
+  const rows=Object.values(map);
+  const el=document.getElementById('gstr1-table-wrap');
+  if(!rows.length){ el.innerHTML='<div class="empty">No data yet.</div>'; return; }
+  el.innerHTML=`<table>
+    <thead><tr>
+      <th>HSN / SAC</th><th>GST %</th><th class="num">Qty</th>
+      <th class="num">Taxable</th><th class="num">CGST</th><th class="num">SGST</th>
+      <th class="num">IGST</th><th class="num">Total</th>
+    </tr></thead>
+    <tbody>${rows.map(r=>`<tr>
+      <td><span class="badge badge-green">${esc(r.hsn)}</span></td>
+      <td>${r.gst}%</td>
+      <td class="num">${fmtQ(r.qty)}</td>
+      <td class="num">${inr(r.taxable)}</td>
+      <td class="num">${inr(r.cgst)}</td>
+      <td class="num">${inr(r.sgst)}</td>
+      <td class="num" style="${r.igst>0?'color:var(--blue);font-weight:600':'color:var(--text3)'}">${inr(r.igst)}</td>
+      <td class="num" style="font-weight:600;color:var(--accent-text)">${inr(r.total)}</td>
+    </tr>`).join('')}
+    </tbody>
+    <tfoot><tr>
+      <td colspan="3" class="tfoot">Grand total</td>
+      <td class="num tfoot">${inr(rows.reduce((s,r)=>s+r.taxable,0))}</td>
+      <td class="num tfoot">${inr(rows.reduce((s,r)=>s+r.cgst,0))}</td>
+      <td class="num tfoot">${inr(rows.reduce((s,r)=>s+r.sgst,0))}</td>
+      <td class="num tfoot" style="color:var(--blue)">${inr(rows.reduce((s,r)=>s+r.igst,0))}</td>
+      <td class="num tfoot" style="color:var(--accent-text)">${inr(rows.reduce((s,r)=>s+r.total,0))}</td>
+    </tr></tfoot>
+  </table>`;
+}
+
+function exportGSTR1(){
+  if(!window.XLSX){ alert('XLSX library not loaded.'); return; }
+  const map={};
+  bills.forEach(b=>b.items.forEach(item=>{
+    const key=(item.hsn||'(No HSN)')+'_'+item.gstPct;
+    if(!map[key]) map[key]={hsn:item.hsn||'(No HSN)',gst:item.gstPct,qty:0,taxable:0,igst:0,cgst:0,sgst:0,total:0};
+    map[key].qty+=item.qty; map[key].taxable+=item.taxable;
+    map[key].cgst+=item.cgst; map[key].sgst+=item.sgst;
+    map[key].igst+=item.igst; map[key].total+=item.total;
+  }));
+  const rows=[['HSN','GST %','Qty','Taxable','CGST','SGST','IGST','Total']];
+  Object.values(map).forEach(r=>rows.push([r.hsn,r.gst+'%',r2(r.qty),r2(r.taxable),r2(r.cgst),r2(r.sgst),r2(r.igst),r2(r.total)]));
+  const ws=XLSX.utils.aoa_to_sheet(rows);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'GSTR1');
+  XLSX.writeFile(wb,'GSTR1_HSN.xlsx');
+}
+
+/* ═══════════════════════════════════
+   EXCEL EXPORT (full)
+═══════════════════════════════════ */
+/* ═══════════════════════════════════
+   EXPORT MODAL
+═══════════════════════════════════ */
+function exportExcel(){
+  // Populate vendor dropdown
+  const vSel = document.getElementById('export-vendor-select');
+  const curV = vSel.value;
+  vSel.innerHTML = '<option value="">All vendors</option>' +
+    vendors.map(v=>`<option value="${v.id}">${esc(v.name)}${v.gstin?' ('+esc(v.gstin)+')':''}</option>`).join('');
+  vSel.value = curV;
+  // Populate month dropdown (reuse existing helper)
+  populateMonthFilter('export-month-select');
+  updateExportInfo();
+  document.getElementById('export-modal').classList.add('open');
+}
+
+function updateExportInfo(){
+  const vId = document.getElementById('export-vendor-select').value;
+  const mo  = document.getElementById('export-month-select').value;
+  const info = document.getElementById('export-vendor-info');
+  const filtered = bills.filter(b=>(!vId||b.vendorId==vId)&&matchesMonth(b,mo));
+  if(!filtered.length){ info.textContent = 'No bills found for this selection.'; return; }
+  const total = r2(filtered.reduce((s,b)=>s+b.total,0));
+  const moLabel = mo ? ' · '+monthKeyLabel(mo) : '';
+  info.textContent = filtered.length + ' bill' + (filtered.length!==1?'s':'') +
+    moLabel + ' · Total value: ' + inr(total);
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('export-modal').addEventListener('click',function(e){ if(e.target===this) closeExportModal(); });
+});
+
+function closeExportModal(){
+  document.getElementById('export-modal').classList.remove('open');
+}
+
+function doExport(){
+  if(!window.XLSX){ alert('XLSX library not loaded.'); return; }
+  const vId = document.getElementById('export-vendor-select').value;
+  const mo  = document.getElementById('export-month-select').value;
+  const selectedVendor = vId ? vendors.find(v=>v.id==vId) : null;
+  const filteredBills = bills.filter(b=>(!vId||b.vendorId==vId)&&matchesMonth(b,mo));
+
+  if(!filteredBills.length){ alert('No bills found for the selected filters.'); return; }
+
+  closeExportModal();
+
+  const wb=XLSX.utils.book_new();
+  const tRange = b => b.taxableRange==='above1L'?'Above ₹1,00,000':b.taxableRange==='below1L'?'Below ₹1,00,000':'';
+  const supplyLabel = b => b.supplyType==='inter'?'Inter-State':'Intra-State';
+
+  // Sheet 1: Bill Summary
+  const bs=[['Date','Bill No.','Vendor','Vendor GSTIN','Buyer','Buyer GSTIN','Buyer State','Taxable Range','Bill Type','Supply','Taxable','CGST','SGST','IGST','Total']];
+  filteredBills.forEach(b=>bs.push([b.date,b.billno,b.vendorName,b.vendorGSTIN,b.buyerName||'',b.buyerGSTIN||'',b.buyerState||'',tRange(b),b.type,supplyLabel(b),r2(b.taxable),r2(b.cgst),r2(b.sgst),r2(b.igst),r2(b.total)]));
+  bs.push([]);
+  bs.push([' ',' ','TOTAL','','','','','','','',r2(filteredBills.reduce((s,b)=>s+b.taxable,0)),r2(filteredBills.reduce((s,b)=>s+b.cgst,0)),r2(filteredBills.reduce((s,b)=>s+b.sgst,0)),r2(filteredBills.reduce((s,b)=>s+b.igst,0)),r2(filteredBills.reduce((s,b)=>s+b.total,0))]);
+  const ws1=XLSX.utils.aoa_to_sheet(bs);
+  ws1['!cols']=[8,12,22,18,20,18,18,16,10,12,14,12,12,12,14].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb,ws1,'Bill Summary');
+
+  // Sheet 2: Line Items
+  const li=[['Date','Bill No.','Vendor','Vendor GSTIN','Buyer','Buyer GSTIN','Buyer State','Taxable Range','Supply','Item','HSN/SAC','Qty','Unit','Rate','Disc','GST%','Taxable','CGST','SGST','IGST','Total']];
+  filteredBills.forEach(b=>b.items.forEach(item=>li.push([b.date,b.billno,b.vendorName,b.vendorGSTIN,b.buyerName||'',b.buyerGSTIN||'',b.buyerState||'',tRange(b),supplyLabel(b),item.desc,item.hsn,r2(item.qty),item.unit,r2(item.rate),r2(item.disc||0),item.gstPct+'%',r2(item.taxable),r2(item.cgst),r2(item.sgst),r2(item.igst),r2(item.total)])));
+  const ws2=XLSX.utils.aoa_to_sheet(li);
+  ws2['!cols']=[8,12,18,16,18,16,18,16,12,20,8,8,6,10,8,6,12,10,10,10,12].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb,ws2,'Line Items');
+
+  // Sheet 3: HSN Summary
+  const hsnMap={};
+  filteredBills.forEach(b=>{
+    const isB2B=b.type==='B2B';
+    b.items.forEach(item=>{
+      const key=(item.hsn||'(No HSN)')+'_'+(item.unit||'Nos')+'_'+(item.gstPct||0);
+      if(!hsnMap[key]) hsnMap[key]={hsn:item.hsn||'(No HSN)',unit:item.unit||'Nos',gstPct:item.gstPct||0,qty:0,taxable:0,b2bTaxable:0,b2cTaxable:0,cgst:0,sgst:0,igst:0,total:0};
+      hsnMap[key].qty+=item.qty; hsnMap[key].taxable+=item.taxable;
+      hsnMap[key].b2bTaxable+=(isB2B?item.taxable:0);
+      hsnMap[key].b2cTaxable+=(!isB2B?item.taxable:0);
+      hsnMap[key].cgst+=item.cgst; hsnMap[key].sgst+=item.sgst; hsnMap[key].igst+=item.igst; hsnMap[key].total+=item.total;
+    });
+  });
+  const hd=Object.values(hsnMap);
+  const hs=[['HSN / SAC','UOM','Tax Rate %','Qty','Taxable','B2B Taxable','B2C Taxable','CGST','SGST','IGST','Total Tax','Total Value']];
+  hd.forEach(r=>hs.push([r.hsn,r.unit,r.gstPct+'%',r2(r.qty),r2(r.taxable),r2(r.b2bTaxable),r2(r.b2cTaxable),r2(r.cgst),r2(r.sgst),r2(r.igst),r2(r.cgst+r.sgst+r.igst),r2(r.total)]));
+  if(hd.length){ hs.push([]); hs.push(['GRAND TOTAL','','',r2(hd.reduce((s,r)=>s+r.qty,0)),r2(hd.reduce((s,r)=>s+r.taxable,0)),r2(hd.reduce((s,r)=>s+r.b2bTaxable,0)),r2(hd.reduce((s,r)=>s+r.b2cTaxable,0)),r2(hd.reduce((s,r)=>s+r.cgst,0)),r2(hd.reduce((s,r)=>s+r.sgst,0)),r2(hd.reduce((s,r)=>s+r.igst,0)),r2(hd.reduce((s,r)=>s+r.cgst+r.sgst+r.igst,0)),r2(hd.reduce((s,r)=>s+r.total,0))]); }
+  const ws3=XLSX.utils.aoa_to_sheet(hs);
+  ws3['!cols']=[10,8,10,10,14,14,14,12,12,12,12,14].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb,ws3,'HSN Summary');
+
+  // Sheet 4: GSTR-1
+  const gmap={};
+  filteredBills.forEach(b=>b.items.forEach(item=>{
+    const key=(item.hsn||'(No HSN)')+'_'+item.gstPct;
+    if(!gmap[key]) gmap[key]={hsn:item.hsn||'(No HSN)',gst:item.gstPct,qty:0,taxable:0,cgst:0,sgst:0,igst:0,total:0};
+    gmap[key].qty+=item.qty; gmap[key].taxable+=item.taxable; gmap[key].cgst+=item.cgst; gmap[key].sgst+=item.sgst; gmap[key].igst+=item.igst; gmap[key].total+=item.total;
+  }));
+  const gr=[['HSN','GST %','Qty','Taxable','CGST','SGST','IGST','Total']];
+  Object.values(gmap).forEach(r=>gr.push([r.hsn,r.gst+'%',r2(r.qty),r2(r.taxable),r2(r.cgst),r2(r.sgst),r2(r.igst),r2(r.total)]));
+  const ws4=XLSX.utils.aoa_to_sheet(gr);
+  ws4['!cols']=[10,8,10,14,12,12,12,14].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb,ws4,'GSTR-1');
+
+  // Sheet 5: Vendors (only selected, or all)
+  const exportVendors = selectedVendor ? [selectedVendor] : vendors;
+  const vr=[['Party Name','GSTIN','State','Address','Phone']];
+  exportVendors.forEach(v=>vr.push([v.name,v.gstin,v.state,v.addr,v.phone]));
+  const ws5=XLSX.utils.aoa_to_sheet(vr);
+  ws5['!cols']=[22,18,18,28,14].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb,ws5,'Vendors');
+
+  const today=new Date().toISOString().slice(0,10);
+  const vendorSuffix = selectedVendor ? '_'+selectedVendor.name.replace(/[^a-zA-Z0-9]/g,'_') : '_All';
+  const monthSuffix  = mo ? '_'+monthKeyLabel(mo) : '';
+  XLSX.writeFile(wb,`GST_Data${vendorSuffix}${monthSuffix}_${today}.xlsx`);
+}
+
+/* ═══════════════════════════════════
+   LOGIN  (client-side access control)
+   NOTE: credentials are in the HTML source — this is a
+   deterrent lock suitable for internal use. Do not store
+   highly sensitive data behind this alone.
+═══════════════════════════════════ */
+const AUTH_USER = 'alpha';
+const AUTH_PASS = 'taxbeta';
+const SESSION_KEY = 'gst_auth_v1';
+
+function checkLogin(){
+  return sessionStorage.getItem(SESSION_KEY) === 'ok';
+}
+
+function doLogin(){
+  const u = document.getElementById('login-user').value.trim();
+  const p = document.getElementById('login-pass').value;
+  if(u === AUTH_USER && p === AUTH_PASS){
+    sessionStorage.setItem(SESSION_KEY,'ok');
+    document.getElementById('login-overlay').style.display='none';
+    document.getElementById('login-error').textContent='';
+  } else {
+    document.getElementById('login-error').textContent='Incorrect username or password.';
+    document.getElementById('login-pass').value='';
+    document.getElementById('login-pass').focus();
+  }
+}
+
+function logout(){
+  sessionStorage.removeItem(SESSION_KEY);
+  location.reload();
+}
+
+/* ═══════ INIT ═══════ */
+window.addEventListener('load', async ()=>{
+  // Show login screen if not authenticated
+  if(!checkLogin()){
+    document.getElementById('login-overlay').style.display='flex';
+    document.getElementById('login-user').focus();
+    return;  // Don't load any data until logged in
+  }
+  document.getElementById('login-overlay').style.display='none';
+  renderVendors();
+  try{ document.getElementById('b-date').valueAsDate=new Date(); }catch(e){}
+  addLineItem();
+  const yr=new Date().getFullYear(), mo=new Date().getMonth();
+  document.getElementById('fy-label').textContent='FY '+(mo<3?yr-1:yr)+'–'+(mo<3?yr:yr+1).toString().slice(2);
+  populateMonthFilter('bills-month-filter');
+  populateMonthFilter('hsn-month-filter');
+  populateMonthFilter('gstr1-month-filter');
+
+  if(SHEETS_URL){
+    // Show migrate button if local data exists before loading from sheets
+    const hasLocal = vendors.length>0 || bills.length>0;
+    document.getElementById('sync-migrate-wrap').style.display = hasLocal?'':'none';
+    await loadFromSheets();
+    // Re-render after sheets load
+    renderVendors();
+    populateMonthFilter('bills-month-filter');
+    populateMonthFilter('hsn-month-filter');
+    populateMonthFilter('gstr1-month-filter');
+  } else {
+    setSyncStatus('local','Not connected to Google Sheets — using local storage');
+  }
+});
+</script>
+</body>
+</html>
