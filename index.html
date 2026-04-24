@@ -180,13 +180,14 @@ tr:last-child td{border-bottom:none}
 </div>
 <div class="sync-bar" id="sync-bar">
   <div style="display:flex;align-items:center;gap:8px">
-    <span class="sync-dot local" id="sync-dot"></span>
-    <span id="sync-status">Not connected to Google Sheets — using local storage</span>
+    <span class="sync-dot syncing" id="sync-dot"></span>
+    <span id="sync-status">Connecting to Google Sheets…</span>
   </div>
   <div style="display:flex;align-items:center;gap:14px">
     <span id="sync-migrate-wrap" style="display:none">
       <span class="sync-cfg-link" onclick="migrateToSheets()">&#8679; Push local data to Sheets</span>
     </span>
+    <span class="sync-cfg-link" onclick="reconnectSheets()" id="reconnect-btn" style="display:none">&#8635; Reconnect</span>
   </div>
 </div>
 
@@ -539,8 +540,19 @@ function persistLocal(){
 function setSyncStatus(state, msg){
   const dot = document.getElementById('sync-dot');
   const txt = document.getElementById('sync-status');
-  dot.className = 'sync-dot ' + state;   // local | syncing | ok | error
+  const reconnBtn = document.getElementById('reconnect-btn');
+  dot.className = 'sync-dot ' + state;
   txt.textContent = msg;
+  // Show reconnect button only on error or local state
+  if(reconnBtn) reconnBtn.style.display = (state==='error'||state==='local') ? 'inline' : 'none';
+}
+
+async function reconnectSheets(){
+  await loadFromSheets();
+  renderVendors();
+  populateMonthFilter('bills-month-filter');
+  populateMonthFilter('hsn-month-filter');
+  populateMonthFilter('gstr1-month-filter');
 }
 
 /* ── Central persist: local + sheets ── */
@@ -1524,7 +1536,7 @@ async function doLogin(){
     sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
     document.getElementById('login-overlay').style.display='none';
     errEl.textContent='';
-    onLoginSuccess();
+    await onLoginSuccess();
   } else {
     errEl.textContent = 'Incorrect username or password.';
     document.getElementById('login-pass').value='';
@@ -1532,10 +1544,12 @@ async function doLogin(){
   }
 }
 
-function onLoginSuccess(){
+async function onLoginSuccess(){
   // Show/hide admin-only nav item
   const isAdmin = currentUser && currentUser.role==='admin';
   document.getElementById('nav-users').style.display = isAdmin ? 'flex' : 'none';
+  // Always connect to Sheets on login
+  await initApp();
 }
 
 function logout(){
@@ -1602,37 +1616,37 @@ async function renderUsers(){
 }
 
 /* ═══════ INIT ═══════ */
+async function initApp(){
+  renderVendors();
+  try{ document.getElementById('b-date').valueAsDate=new Date(); }catch(e){}
+  // Only add first line item if entry screen is empty
+  if(!document.getElementById('line-items').children.length) addLineItem();
+  const yr=new Date().getFullYear(), mo=new Date().getMonth();
+  document.getElementById('fy-label').textContent='FY '+(mo<3?yr-1:yr)+'–'+(mo<3?yr:yr+1).toString().slice(2);
+
+  // Connect to Google Sheets
+  const hasLocal = vendors.length>0 || bills.length>0;
+  document.getElementById('sync-migrate-wrap').style.display = hasLocal ? '' : 'none';
+  await loadFromSheets();
+
+  // Refresh month filters after data loads
+  populateMonthFilter('bills-month-filter');
+  populateMonthFilter('hsn-month-filter');
+  populateMonthFilter('gstr1-month-filter');
+  renderVendors();
+}
+
 window.addEventListener('load', async ()=>{
-  // Show login screen if not authenticated
   if(!checkLogin()){
+    // Not logged in — show login screen, hide sync bar until after login
+    setSyncStatus('local','Sign in to connect to Google Sheets');
     document.getElementById('login-overlay').style.display='flex';
     document.getElementById('login-user').focus();
     return;
   }
+  // Already have a session — hide login and initialise
   document.getElementById('login-overlay').style.display='none';
   onLoginSuccess();
-  renderVendors();
-  try{ document.getElementById('b-date').valueAsDate=new Date(); }catch(e){}
-  addLineItem();
-  const yr=new Date().getFullYear(), mo=new Date().getMonth();
-  document.getElementById('fy-label').textContent='FY '+(mo<3?yr-1:yr)+'–'+(mo<3?yr:yr+1).toString().slice(2);
-  populateMonthFilter('bills-month-filter');
-  populateMonthFilter('hsn-month-filter');
-  populateMonthFilter('gstr1-month-filter');
-
-  if(SHEETS_URL){
-    // Show migrate button if local data exists before loading from sheets
-    const hasLocal = vendors.length>0 || bills.length>0;
-    document.getElementById('sync-migrate-wrap').style.display = hasLocal?'':'none';
-    await loadFromSheets();
-    // Re-render after sheets load
-    renderVendors();
-    populateMonthFilter('bills-month-filter');
-    populateMonthFilter('hsn-month-filter');
-    populateMonthFilter('gstr1-month-filter');
-  } else {
-    setSyncStatus('local','Not connected to Google Sheets — using local storage');
-  }
 });
 </script>
 </body>
